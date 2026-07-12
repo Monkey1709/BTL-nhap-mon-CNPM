@@ -1,0 +1,181 @@
+﻿@model ImportOrder
+@{
+    ViewData["Title"] = "Tạo phiếu nhập kho";
+    var suppliers = ViewBag.Suppliers as List<Supplier>;
+    var materials = ViewBag.Materials as List<Material>;
+}
+
+<div class="bg-white p-4 rounded">
+    <form asp-action="Create" method="post" id="importForm">
+        <div asp-validation-summary="All" class="text-danger mb-2"></div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="NhaCungCapID" class="form-label"></label>
+                <select asp-for="NhaCungCapID" class="form-control">
+                    <option value="">-- Chọn nhà cung cấp --</option>
+                    @if (suppliers != null)
+                    {
+                        @foreach (var s in suppliers)
+                        {
+                            <option value="@s.Id">@s.TenNhaCungCap</option>
+                        }
+                    }
+                </select>
+                <span asp-validation-for="NhaCungCapID" class="text-danger"></span>
+            </div>
+            <div class="col-md-8 mb-3">
+                <label asp-for="GhiChu" class="form-label"></label>
+                <input asp-for="GhiChu" class="form-control" placeholder="Ghi chú cho phiếu nhập (nếu có)" />
+            </div>
+        </div>
+
+        <h6 class="mt-2 mb-2">Chi tiết nguyên liệu nhập</h6>
+        <table class="table table-bordered align-middle" id="detailTable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 30%">Nguyên liệu</th>
+                    <th style="width: 15%">Số lượng</th>
+                    <th style="width: 10%">ĐVT</th>
+                    <th style="width: 18%">Đơn giá nhập</th>
+                    <th style="width: 18%">Thành tiền</th>
+                    <th style="width: 9%"></th>
+                </tr>
+            </thead>
+            <tbody id="detailBody">
+                @for (int i = 0; i < Model.Details.Count; i++)
+                {
+                    <tr class="detail-row">
+                        <td>
+                            <select name="Details[@i].NguyenLieuID" class="form-control material-select">
+                                <option value="">-- Chọn nguyên liệu --</option>
+                                @if (materials != null)
+                                {
+                                    @foreach (var m in materials)
+                                    {
+                                        <option value="@m.Id" data-price="@m.GiaNhap" data-unit="@m.DonViTinh">@m.MaNguyenLieu - @m.TenNguyenLieu</option>
+                                    }
+                                }
+                            </select>
+                        </td>
+                        <td><input type="number" step="0.01" min="0" name="Details[@i].SoLuong" class="form-control qty-input" value="0" /></td>
+                        <td><input type="text" class="form-control unit-display" value="" readonly /></td>
+                        <td><input type="number" step="0.01" min="0" name="Details[@i].DonGiaNhap" class="form-control price-input" value="0" /></td>
+                        <td><input type="text" class="form-control line-total" value="0 đ" readonly /></td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="text-end fw-bold">Tổng tiền</td>
+                    <td class="fw-bold" id="grandTotal">0 đ</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <button type="button" class="btn btn-outline-secondary mb-3" id="addRow"><i class="bi bi-plus-lg"></i> Thêm dòng</button>
+
+        <div>
+            <button type="submit" class="btn btn-success">Lưu phiếu nhập</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+
+<!-- Template ẩn cho dòng mới, JS sẽ clone và đổi index -->
+<template id="rowTemplate">
+    <tr class="detail-row">
+        <td>
+            <select name="Details[__INDEX__].NguyenLieuID" class="form-control material-select">
+                <option value="">-- Chọn nguyên liệu --</option>
+                @if (materials != null)
+                {
+                    @foreach (var m in materials)
+                    {
+                        <option value="@m.Id" data-price="@m.GiaNhap" data-unit="@m.DonViTinh">@m.MaNguyenLieu - @m.TenNguyenLieu</option>
+                    }
+                }
+            </select>
+        </td>
+        <td><input type="number" step="0.01" min="0" name="Details[__INDEX__].SoLuong" class="form-control qty-input" value="0" /></td>
+        <td><input type="text" class="form-control unit-display" value="" readonly /></td>
+        <td><input type="number" step="0.01" min="0" name="Details[__INDEX__].DonGiaNhap" class="form-control price-input" value="0" /></td>
+        <td><input type="text" class="form-control line-total" value="0 đ" readonly /></td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var detailBody = document.getElementById('detailBody');
+            var rowTemplate = document.getElementById('rowTemplate');
+            var addRowBtn = document.getElementById('addRow');
+
+            function formatMoney(n) {
+                return Math.round(n).toLocaleString('vi-VN') + ' đ';
+            }
+
+            function recalcRow(row) {
+                var qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                var price = parseFloat(row.querySelector('.price-input').value) || 0;
+                row.querySelector('.line-total').value = formatMoney(qty * price);
+                recalcGrandTotal();
+            }
+
+            function recalcGrandTotal() {
+                var total = 0;
+                detailBody.querySelectorAll('.detail-row').forEach(function (row) {
+                    var qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                    var price = parseFloat(row.querySelector('.price-input').value) || 0;
+                    total += qty * price;
+                });
+                document.getElementById('grandTotal').textContent = formatMoney(total);
+            }
+
+            function bindRow(row) {
+                row.querySelector('.material-select').addEventListener('change', function () {
+                    var opt = this.selectedOptions[0];
+                    var price = opt ? (opt.getAttribute('data-price') || 0) : 0;
+                    var unit = opt ? (opt.getAttribute('data-unit') || '') : '';
+                    row.querySelector('.price-input').value = price;
+                    row.querySelector('.unit-display').value = unit;
+                    recalcRow(row);
+                });
+                row.querySelector('.qty-input').addEventListener('input', function () { recalcRow(row); });
+                row.querySelector('.price-input').addEventListener('input', function () { recalcRow(row); });
+                row.querySelector('.remove-row').addEventListener('click', function () {
+                    if (detailBody.querySelectorAll('.detail-row').length > 1) {
+                        row.remove();
+                        recalcGrandTotal();
+                    } else {
+                        row.querySelector('.material-select').value = '';
+                        row.querySelector('.qty-input').value = 0;
+                        row.querySelector('.price-input').value = 0;
+                        row.querySelector('.unit-display').value = '';
+                        recalcRow(row);
+                    }
+                });
+            }
+
+            detailBody.querySelectorAll('.detail-row').forEach(bindRow);
+
+            addRowBtn.addEventListener('click', function () {
+                var index = detailBody.querySelectorAll('.detail-row').length;
+                var html = rowTemplate.innerHTML.split('__INDEX__').join(index);
+                var wrapper = document.createElement('tbody');
+                wrapper.innerHTML = html;
+                var newRow = wrapper.querySelector('tr');
+                detailBody.appendChild(newRow);
+                bindRow(newRow);
+            });
+        })();
+    </script>
+}

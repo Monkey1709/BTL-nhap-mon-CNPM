@@ -1,18 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using ChazhiduWMS.Models;
+using ChazhiduWMS.Data;
 
 namespace ChazhiduWMS.Controllers
 {
     public class SuppliersController : Controller
     {
-        private static List<Supplier> _fakeData = new List<Supplier>
-        {
-            new Supplier { Id = 1, TenNhaCungCap = "Công ty Trà hoa Sông Hồng", NguoiLienHe = "Lê Văn A", SoDienThoai = "0911111111", Email = "contact@songhongtea.vn", DiaChi = "Hà Nội", TrangThai = "HoatDong", NgayTao = DateTime.Now.AddMonths(-6) },
-            new Supplier { Id = 2, TenNhaCungCap = "HTX Dược liệu Tam Đảo", NguoiLienHe = "Phạm Thị B", SoDienThoai = "0911111112", Email = "sales@tamdaoherb.vn", DiaChi = "Vĩnh Phúc", TrangThai = "HoatDong", NgayTao = DateTime.Now.AddMonths(-5) },
-            new Supplier { Id = 3, TenNhaCungCap = "Công ty Bao bì Xanh", NguoiLienHe = "Hoàng Văn C", SoDienThoai = "0911111113", Email = "info@baobixanh.vn", DiaChi = "Hà Nội", TrangThai = "HoatDong", NgayTao = DateTime.Now.AddMonths(-4) },
-            new Supplier { Id = 4, TenNhaCungCap = "Công ty Siro Việt", NguoiLienHe = "Ngô Thị D", SoDienThoai = "0911111114", Email = "contact@siroviet.vn", DiaChi = "Bắc Ninh", TrangThai = "HoatDong", NgayTao = DateTime.Now.AddMonths(-3) },
-            new Supplier { Id = 5, TenNhaCungCap = "Nhà cung cấp ngừng hợp tác", NguoiLienHe = "Vũ Văn E", SoDienThoai = "0911111115", Email = "old@supplier.vn", DiaChi = "Hải Phòng", TrangThai = "NgungHopTac", NgayTao = DateTime.Now.AddMonths(-12) },
-        };
+        private static List<Supplier> _fakeData => FakeDataStore.Suppliers;
 
         public IActionResult Index(string search)
         {
