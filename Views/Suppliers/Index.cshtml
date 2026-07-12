@@ -1,0 +1,88 @@
+﻿@model List<Supplier>
+@{
+    ViewData["Title"] = "Quản lý nhà cung cấp";
+
+    string StatusLabel(string status) => status switch
+    {
+        "HoatDong" => "Đang hoạt động",
+        "NgungHopTac" => "Ngừng hợp tác",
+        _ => status
+    };
+
+    string StatusBadgeClass(string status) => status switch
+    {
+        "HoatDong" => "bg-success",
+        "NgungHopTac" => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <form method="get" class="d-flex" style="width: 300px;">
+        <input type="text" name="search" class="form-control" placeholder="Tìm theo tên, người liên hệ, SĐT..." value="@Context.Request.Query["search"]" />
+        <button type="submit" class="btn btn-outline-secondary ms-2"><i class="bi bi-search"></i></button>
+    </form>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Thêm nhà cung cấp</a>
+</div>
+
+<table class="table table-bordered align-middle bg-white">
+    <thead class="table-light">
+        <tr>
+            <th>Tên nhà cung cấp</th>
+            <th>Người liên hệ</th>
+            <th>Số điện thoại</th>
+            <th>Email</th>
+            <th>Địa chỉ</th>
+            <th>Trạng thái</th>
+            <th>Ngày tạo</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Any())
+        {
+            <tr><td colspan="8" class="text-center text-muted">Không tìm thấy nhà cung cấp nào</td></tr>
+        }
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.TenNhaCungCap</td>
+                <td>@item.NguoiLienHe</td>
+                <td>@item.SoDienThoai</td>
+                <td>@item.Email</td>
+                <td>@item.DiaChi</td>
+                <td><span class="badge @StatusBadgeClass(item.TrangThai)">@StatusLabel(item.TrangThai)</span></td>
+                <td>@item.NgayTao.ToString("dd/MM/yyyy")</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal-@item.Id">
+                        <i class="bi bi-trash"></i>
+                    </button>
+
+                    <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Xác nhận xóa</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Bạn có chắc chắn muốn xóa nhà cung cấp "<strong>@item.TenNhaCungCap</strong>" không?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post">
+                                        <button type="submit" class="btn btn-danger">Xóa</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

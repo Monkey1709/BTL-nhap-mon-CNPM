@@ -1,0 +1,54 @@
+﻿@model Supplier
+@{
+    ViewData["Title"] = "Chỉnh sửa nhà cung cấp";
+}
+
+<div class="bg-white p-4 rounded" style="max-width: 500px;">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="NgayTao" />
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="TenNhaCungCap" class="form-label"></label>
+            <input asp-for="TenNhaCungCap" class="form-control" />
+            <span asp-validation-for="TenNhaCungCap" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="NguoiLienHe" class="form-label"></label>
+            <input asp-for="NguoiLienHe" class="form-control" />
+            <span asp-validation-for="NguoiLienHe" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SoDienThoai" class="form-label"></label>
+            <input asp-for="SoDienThoai" class="form-control" />
+            <span asp-validation-for="SoDienThoai" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="DiaChi" class="form-label"></label>
+            <input asp-for="DiaChi" class="form-control" />
+            <span asp-validation-for="DiaChi" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="TrangThai" class="form-label"></label>
+            <select asp-for="TrangThai" class="form-control">
+                <option value="HoatDong">Đang hoạt động</option>
+                <option value="NgungHopTac">Ngừng hợp tác</option>
+            </select>
+            <span asp-validation-for="TrangThai" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-success">Lưu</button>
+        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
