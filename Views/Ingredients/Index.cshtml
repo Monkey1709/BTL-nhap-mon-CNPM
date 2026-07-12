@@ -1,0 +1,83 @@
+﻿@model List<Ingredient>
+@{
+    ViewData["Title"] = "Thông tin sản phẩm";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <form method="get" class="d-flex" style="width: 300px;">
+        <input type="text" name="search" class="form-control" placeholder="Tìm kiếm theo tên..." value="@Context.Request.Query["search"]" />
+        <button type="submit" class="btn btn-outline-secondary ms-2"><i class="bi bi-search"></i></button>
+    </form>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</a>
+</div>
+
+<table class="table table-bordered align-middle bg-white">
+    <thead class="table-light">
+        <tr>
+            <th>Tên sản phẩm</th>
+            <th>Giá</th>
+            <th>Trạng thái tồn kho</th>
+            <th>Số lượng tồn</th>
+            <th>Đơn vị</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="text-center text-muted">Không tìm thấy sản phẩm nào</td></tr>
+        }
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Price.ToString("N0")đ</td>
+                <td>
+                    @if (item.Quantity == 0)
+                    {
+                        <span class="badge bg-danger">Hết hàng</span>
+                    }
+                    else if (item.Quantity <= item.MinThreshold)
+                    {
+                        <span class="badge bg-warning text-dark">Sắp hết hàng</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">Còn hàng</span>
+                    }
+                </td>
+                <td>@item.Quantity</td>
+                <td>@item.Unit</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal-@item.Id">
+                        <i class="bi bi-trash"></i>
+                    </button>
+
+                    <div class="modal fade" id="deleteModal-@item.Id" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Xác nhận xóa</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Bạn có chắc chắn muốn xóa "<strong>@item.Name</strong>" không?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post">
+                                        <button type="submit" class="btn btn-danger">Xóa</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
