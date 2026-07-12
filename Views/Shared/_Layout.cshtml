@@ -1,50 +1,104 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ChazhiduWMS</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - Chazhidu WMS</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/ChazhiduWMS.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ChazhiduWMS</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+    <div class="app-wrapper d-flex">
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+            <div class="sidebar-brand">
+                <span>🌿</span> Chazhidu WMS
             </div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-house-door"></i> Trang chủ
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Ingredients" ? "active" : "")"
+                       asp-controller="Ingredients" asp-action="Index">
+                        <i class="bi bi-box-seam"></i> Sản phẩm
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "ImportOrders" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "active" : "")"
+                       asp-controller="ImportOrders" asp-action="Create">
+                        <i class="bi bi-box-arrow-in-down"></i> Nhập hàng
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "ExportOrders" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "active" : "")"
+                       asp-controller="ExportOrders" asp-action="Create">
+                        <i class="bi bi-box-arrow-up"></i> Xuất hàng
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "ImportOrders" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
+                       asp-controller="ImportOrders" asp-action="Index">
+                        <i class="bi bi-list-check"></i> Danh sách nhập hàng
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "ExportOrders" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
+                       asp-controller="ExportOrders" asp-action="Index">
+                        <i class="bi bi-list-check"></i> Danh sách xuất hàng
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Suppliers" ? "active" : "")"
+                       asp-controller="Suppliers" asp-action="Index">
+                        <i class="bi bi-truck"></i> Nhà cung cấp
+                    </a>
+                </li>
+                <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")"
+                       asp-controller="Reports" asp-action="Index">
+                        <i class="bi bi-bar-chart"></i> Báo cáo
+                    </a>
+                </li>
+            </ul>
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+
+        <!-- MAIN AREA -->
+        <div class="main-area flex-grow-1">
+            <!-- TOP TOOLBAR -->
+            <header class="topbar d-flex justify-content-between align-items-center">
+                <div class="topbar-title">@ViewData["Title"]</div>
+                <div class="topbar-icons d-flex align-items-center gap-3">
+                    <i class="bi bi-gear" title="Cài đặt"></i>
+                    <i class="bi bi-moon" title="Chế độ tối/sáng" id="themeToggle"></i>
+                    <i class="bi bi-bell" title="Thông báo"></i>
+                    <div class="dropdown">
+                        <a class="d-flex align-items-center text-decoration-none text-dark" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle fs-5 me-1"></i> @User.Identity?.Name
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Thông tin cá nhân</a></li>
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Đăng xuất</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE CONTENT -->
+            <main class="page-content">
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - ChazhiduWMS - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/site.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
