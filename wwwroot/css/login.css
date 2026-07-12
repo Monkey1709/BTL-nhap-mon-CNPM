@@ -1,0 +1,46 @@
+﻿:root {
+    --primary-green: #2E7D32;
+    --light-green: #E8F5E9;
+}
+
+.login-page {
+    background: linear-gradient(135deg, var(--light-green), #ffffff);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", sans-serif;
+}
+
+.login-box {
+    background: #fff;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    width: 380px;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+    .login-header h4 {
+        color: var(--primary-green);
+        font-weight: bold;
+    }
+
+.btn-success {
+    background-color: var(--primary-green);
+    border-color: var(--primary-green);
+}
+
+.forgot-link {
+    color: var(--primary-green);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+    .forgot-link:hover {
+        text-decoration: underline;
+    }
