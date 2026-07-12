@@ -60,6 +60,12 @@
                     </a>
                 </li>
                 <li>
+                    <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")"
+                       asp-controller="Employees" asp-action="Index">
+                        <i class="bi bi-people"></i> Quản lý nhân viên
+                    </a>
+                </li>
+                <li>
                     <a class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")"
                        asp-controller="Reports" asp-action="Index">
                         <i class="bi bi-bar-chart"></i> Báo cáo
