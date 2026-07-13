@@ -4,42 +4,75 @@
     ViewData["Title"] = "Trang chủ";
 }
 
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <a asp-controller="Ingredients" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-box-seam"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.TongNguyenLieu</div>
+                    <div class="dashboard-label">Tổng nguyên liệu</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a asp-controller="Ingredients" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.NguyenLieuSapHet</div>
+                    <div class="dashboard-label">Sắp hết hàng</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a asp-controller="ImportOrders" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-in-down"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.TongPhieuNhap</div>
+                    <div class="dashboard-label">Đơn nhập chờ xử lý</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a asp-controller="ExportOrders" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-danger-subtle text-danger"><i class="bi bi-box-arrow-up"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.TongPhieuXuat</div>
+                    <div class="dashboard-label">Đơn xuất chờ xử lý</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-box-seam"></i></div>
-            <div>
-                <div class="dashboard-value">@Model.TongNguyenLieu</div>
-                <div class="dashboard-label">Tổng nguyên liệu</div>
+    <div class="col-md-6">
+        <a asp-controller="ExportOrders" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-graph-up-arrow"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.TongGiaTriXuat.ToString("N0") đ</div>
+                    <div class="dashboard-label">Doanh thu (đơn xuất)</div>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="dashboard-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div>
-            <div>
-                <div class="dashboard-value">@Model.NguyenLieuSapHet</div>
-                <div class="dashboard-label">Sắp hết hàng</div>
+    <div class="col-md-6">
+        <a asp-controller="ImportOrders" asp-action="Index" class="dashboard-card-link">
+            <div class="dashboard-card">
+                <div class="dashboard-icon bg-secondary-subtle text-secondary"><i class="bi bi-cash-stack"></i></div>
+                <div>
+                    <div class="dashboard-value">@Model.TongGiaTriNhap.ToString("N0") đ</div>
+                    <div class="dashboard-label">Chi phí (đơn nhập)</div>
+                </div>
             </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="dashboard-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-in-down"></i></div>
-            <div>
-                <div class="dashboard-value">@Model.TongPhieuNhap</div>
-                <div class="dashboard-label">Đơn nhập chờ xử lý</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="dashboard-icon bg-danger-subtle text-danger"><i class="bi bi-box-arrow-up"></i></div>
-            <div>
-                <div class="dashboard-value">@Model.TongPhieuXuat</div>
-                <div class="dashboard-label">Đơn xuất chờ xử lý</div>
-            </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -52,12 +85,12 @@
                 {
                     <li class="py-2 text-muted">Không có hoạt động nào gần đây.</li>
                 }
-                
+
                 @foreach (var pn in Model.PhieuNhapGanDay.Take(3))
                 {
                     <li class="py-2 border-bottom">
-                        📥 Nhập kho: <a asp-controller="ImportOrders" asp-action="Details" asp-route-id="@pn.PhieuNhapID">@pn.MaPhieu</a> 
-                        - <span class="text-muted">@pn.NhaCungCap?.TenNhaCungCap</span> 
+                        📥 Nhập kho: <a asp-controller="ImportOrders" asp-action="Details" asp-route-id="@pn.PhieuNhapID">@pn.MaPhieu</a>
+                        - <span class="text-muted">@pn.NhaCungCap?.TenNhaCungCap</span>
                         <span class="badge @(pn.TrangThai == "ChoXacNhan" ? "bg-warning text-dark" : "bg-success") float-end">@pn.TrangThai</span>
                     </li>
                 }
@@ -65,7 +98,7 @@
                 @foreach (var px in Model.PhieuXuatGanDay.Take(3))
                 {
                     <li class="py-2 border-bottom">
-                        📤 Xuất kho: <a asp-controller="ExportOrders" asp-action="Details" asp-route-id="@px.PhieuXuatID">@px.MaPhieu</a> 
+                        📤 Xuất kho: <a asp-controller="ExportOrders" asp-action="Details" asp-route-id="@px.PhieuXuatID">@px.MaPhieu</a>
                         - <span class="text-muted">@px.NoiNhan</span>
                         <span class="badge @(px.TrangThai == "ChoXacNhan" ? "bg-warning text-dark" : "bg-success") float-end">@px.TrangThai</span>
                     </li>
@@ -88,7 +121,7 @@
                         <span>
                             <a asp-controller="Ingredients" asp-action="Edit" asp-route-id="@nl.NguyenLieuID" class="text-decoration-none">@nl.TenNguyenLieu</a>
                             <small class="text-muted ms-1">(@nl.MaNguyenLieu)</small>
-                        </span> 
+                        </span>
                         @if (nl.SoLuongTon <= 0)
                         {
                             <span class="badge bg-danger">Hết hàng</span>
