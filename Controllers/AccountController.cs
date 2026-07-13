@@ -19,10 +19,20 @@ namespace ChazhiduWMS.Controllers
                 return View(model);
             }
 
-            // TODO: bạn backend sẽ thay đoạn này bằng logic xác thực thật (kiểm tra username/password trong database)
-            // Tạm thời để trống, chỉ hiển thị lại form khi submit
-
+            // TODO: bạn backend sẽ thay đoạn này bằng logic xác thực thật
             return View(model);
+        }
+
+        [HttpPost]
+        public IActionResult Logout()
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        [HttpGet]
+        public IActionResult Profile()
+        {
+            return View();
         }
     }
 }

@@ -1,0 +1,27 @@
+﻿@{
+    ViewData["Title"] = "Thông tin cá nhân";
+}
+
+<div class="bg-white p-4 rounded" style="max-width: 500px;">
+    <h6 class="mb-3">Thông tin tài khoản</h6>
+    <p><strong>Tên đăng nhập:</strong> @User.Identity?.Name</p>
+
+    <hr />
+
+    <h6 class="mb-3 mt-4">Đổi mật khẩu</h6>
+    <form method="post">
+        <div class="mb-3">
+            <label class="form-label">Mật khẩu hiện tại</label>
+            <input type="password" class="form-control" name="MatKhauCu" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Mật khẩu mới</label>
+            <input type="password" class="form-control" name="MatKhauMoi" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Xác nhận mật khẩu mới</label>
+            <input type="password" class="form-control" name="XacNhanMatKhau" />
+        </div>
+        <button type="submit" class="btn btn-success">Lưu thay đổi</button>
+    </form>
+</div>

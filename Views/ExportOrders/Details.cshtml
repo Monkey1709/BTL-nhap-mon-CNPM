@@ -1,0 +1,78 @@
+﻿@model ExportOrder
+@{
+    ViewData["Title"] = $"Phiếu xuất {Model.MaPhieu}";
+
+    string StatusLabel(string status) => status switch
+    {
+        "ChoXacNhan" => "Chờ xác nhận",
+        "DaXacNhan" => "Đã xác nhận",
+        "DangGiaoHang" => "Đang giao hàng",
+        "HoanTat" => "Hoàn tất",
+        "GiaoThatBai" => "Giao hàng thất bại",
+        "DaHuy" => "Đã hủy",
+        _ => status
+    };
+
+    string StatusBadgeClass(string status) => status switch
+    {
+        "ChoXacNhan" => "bg-warning text-dark",
+        "DaXacNhan" => "bg-primary",
+        "DangGiaoHang" => "bg-info text-dark",
+        "HoanTat" => "bg-success",
+        "GiaoThatBai" => "bg-danger",
+        "DaHuy" => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="bg-white p-4 rounded">
+    <div class="row mb-3">
+        <div class="col-md-3"><strong>Mã phiếu:</strong> @Model.MaPhieu</div>
+        <div class="col-md-3"><strong>Mục đích xuất:</strong> @Model.MucDichXuat</div>
+        <div class="col-md-3"><strong>Ngày xuất:</strong> @Model.NgayXuat.ToString("dd/MM/yyyy HH:mm")</div>
+        <div class="col-md-3">
+            <strong>Trạng thái:</strong>
+            <span class="badge @StatusBadgeClass(Model.TrangThai)">@StatusLabel(Model.TrangThai)</span>
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.NguoiNhan))
+    {
+        <div class="mb-2"><strong>Người nhận:</strong> @Model.NguoiNhan</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.GhiChu))
+    {
+        <div class="mb-3"><strong>Ghi chú:</strong> @Model.GhiChu</div>
+    }
+
+    <table class="table table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Nguyên liệu</th>
+                <th>Số lượng</th>
+                <th>ĐVT</th>
+                <th>Đơn giá xuất</th>
+                <th>Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model.Details)
+            {
+                <tr>
+                    <td>@d.TenNguyenLieu</td>
+                    <td>@d.SoLuong</td>
+                    <td>@d.DonViTinh</td>
+                    <td>@d.DonGiaXuat.ToString("N0") đ</td>
+                    <td>@d.ThanhTien.ToString("N0") đ</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4" class="text-end fw-bold">Tổng tiền</td>
+                <td class="fw-bold">@Model.TongTien.ToString("N0") đ</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+</div>

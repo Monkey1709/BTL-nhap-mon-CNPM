@@ -33,5 +33,9 @@ namespace ChazhiduWMS.Data
 
         private static int _nextImportOrderId = 1;
         public static int GetNextImportOrderId() => _nextImportOrderId++;
+        public static List<ExportOrder> ExportOrders { get; } = new List<ExportOrder>();
+
+        private static int _nextExportOrderId = 1;
+        public static int GetNextExportOrderId() => _nextExportOrderId++;
     }
 }
