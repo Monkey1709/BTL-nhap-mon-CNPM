@@ -1,8 +1,68 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Trang chủ";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-box-seam"></i></div>
+            <div>
+                <div class="dashboard-value">128</div>
+                <div class="dashboard-label">Tổng sản phẩm</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="dashboard-value">5</div>
+                <div class="dashboard-label">Sắp hết hàng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-in-down"></i></div>
+            <div>
+                <div class="dashboard-value">12</div>
+                <div class="dashboard-label">Đơn nhập chờ xử lý</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-danger-subtle text-danger"><i class="bi bi-box-arrow-up"></i></div>
+            <div>
+                <div class="dashboard-value">7</div>
+                <div class="dashboard-label">Đơn xuất chờ xử lý</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Hoạt động gần đây</h6>
+            <ul class="list-unstyled mb-0">
+                <li class="py-2 border-bottom">📥 Nhập kho: Hoa cúc khô — 50 gói</li>
+                <li class="py-2 border-bottom">📤 Xuất kho: Trà ô long — 10 hộp</li>
+                <li class="py-2">⚠️ Túi lọc trà sắp hết hàng</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Cảnh báo tồn kho</h6>
+            <ul class="list-unstyled mb-0">
+                <li class="py-2 border-bottom d-flex justify-content-between">
+                    <span>Trà ô long</span> <span class="badge bg-warning text-dark">8 hộp</span>
+                </li>
+                <li class="py-2 d-flex justify-content-between">
+                    <span>Túi lọc trà</span> <span class="badge bg-danger">Hết hàng</span>
+                </li>
+            </ul>
+        </div>
+    </div>
 </div>
