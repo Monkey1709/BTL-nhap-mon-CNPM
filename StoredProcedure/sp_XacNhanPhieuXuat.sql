@@ -1,6 +1,6 @@
 -- Xac nhan xuat kho: kiem tra ton kho DU cho TAT CA dong truoc, chi tru khi chac chan du (all-or-nothing).
 -- Neu bat ky dong nao khong du ton -> THROW -> ROLLBACK toan bo, khong tru mot phan.
-CREATE PROCEDURE dbo.sp_XacNhanPhieuXuat
+CREATE OR ALTER PROCEDURE dbo.sp_XacNhanPhieuXuat
     @PhieuXuatID  INT,
     @NguoiDungID  INT
 AS
@@ -20,8 +20,8 @@ BEGIN
         IF @TrangThaiHienTai IS NULL
             THROW 52000, N'Phieu xuat khong ton tai.', 1;
 
-        IF @TrangThaiHienTai IN (N'HoanTat', N'DaHuy')
-            THROW 52001, N'Phieu xuat da hoan tat hoac da huy, khong the xac nhan lai.', 1;
+        IF @TrangThaiHienTai <> N'ChoXacNhan'
+            THROW 52001, N'Phieu xuat khong o trang thai cho xac nhan.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.ChiTietPhieuXuat WHERE PhieuXuatID = @PhieuXuatID)
             THROW 52002, N'Phieu xuat khong co nguyen lieu nao.', 1;
@@ -49,7 +49,7 @@ BEGIN
         WHERE ct.PhieuXuatID = @PhieuXuatID;
 
         UPDATE dbo.PhieuXuat
-            SET TrangThai = N'HoanTat', NgayXacNhan = SYSDATETIME(), NguoiDuyetID = @NguoiDungID
+            SET TrangThai = N'DaXacNhan', NgayXacNhan = SYSDATETIME(), NguoiDuyetID = @NguoiDungID
         WHERE PhieuXuatID = @PhieuXuatID;
 
         COMMIT TRANSACTION;
