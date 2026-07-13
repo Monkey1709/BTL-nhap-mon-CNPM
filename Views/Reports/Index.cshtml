@@ -1,0 +1,123 @@
+﻿@{
+    ViewData["Title"] = "Báo cáo & thống kê";
+    var lowStock = ViewBag.LowStockMaterials as List<Material>;
+    var recentImports = ViewBag.RecentImports as List<ImportOrder>;
+    var recentExports = ViewBag.RecentExports as List<ExportOrder>;
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-primary-subtle text-primary"><i class="bi bi-box-seam"></i></div>
+            <div>
+                <div class="dashboard-value">@ViewBag.TotalMaterials</div>
+                <div class="dashboard-label">Tổng nguyên liệu</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="dashboard-value">@ViewBag.LowStockCount</div>
+                <div class="dashboard-label">Sắp hết hàng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-box-arrow-in-down"></i></div>
+            <div>
+                <div class="dashboard-value">@(((decimal)ViewBag.TotalImportValue).ToString("N0")) đ</div>
+                <div class="dashboard-label">Tổng giá trị nhập</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dashboard-card">
+            <div class="dashboard-icon bg-danger-subtle text-danger"><i class="bi bi-box-arrow-up"></i></div>
+            <div>
+                <div class="dashboard-value">@(((decimal)ViewBag.TotalExportValue).ToString("N0")) đ</div>
+                <div class="dashboard-label">Tổng giá trị xuất</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Cảnh báo tồn kho thấp</h6>
+            @if (lowStock == null || !lowStock.Any())
+            {
+                <p class="text-muted mb-0">Không có nguyên liệu nào dưới ngưỡng cảnh báo</p>
+            }
+            else
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Nguyên liệu</th><th>Tồn kho</th><th>Ngưỡng</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in lowStock)
+                        {
+                            <tr>
+                                <td>@m.TenNguyenLieu</td>
+                                <td><span class="badge bg-danger">@m.SoLuongTon @m.DonViTinh</span></td>
+                                <td>@m.NguongToiThieu @m.DonViTinh</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Phiếu nhập gần đây</h6>
+            @if (recentImports == null || !recentImports.Any())
+            {
+                <p class="text-muted mb-0">Chưa có phiếu nhập nào</p>
+            }
+            else
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Tổng tiền</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in recentImports)
+                        {
+                            <tr>
+                                <td>@o.MaPhieu</td>
+                                <td>@o.NgayNhap.ToString("dd/MM/yyyy")</td>
+                                <td>@o.TongTien.ToString("N0") đ</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="bg-white rounded p-3">
+    <h6 class="mb-3">Phiếu xuất gần đây</h6>
+    @if (recentExports == null || !recentExports.Any())
+    {
+        <p class="text-muted mb-0">Chưa có phiếu xuất nào</p>
+    }
+    else
+    {
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Mã phiếu</th><th>Mục đích</th><th>Ngày</th><th>Tổng tiền</th></tr></thead>
+            <tbody>
+                @foreach (var o in recentExports)
+                {
+                    <tr>
+                        <td>@o.MaPhieu</td>
+                        <td>@o.MucDichXuat</td>
+                        <td>@o.NgayXuat.ToString("dd/MM/yyyy")</td>
+                        <td>@o.TongTien.ToString("N0") đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
