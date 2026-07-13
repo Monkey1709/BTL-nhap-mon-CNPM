@@ -1,12 +1,62 @@
-﻿using Microsoft.AspNetCore.Mvc;
+@model Ingredient
+@{
+    ViewData["Title"] = "Chỉnh sửa nguyên liệu";
+}
 
-namespace ChazhiduWMS.Views.Ingredients
-{
-    public class Edit : Controller
-    {
-        public IActionResult Index()
-        {
-            return View();
-        }
-    }
+<div class="bg-white p-4 rounded" style="max-width: 500px;">
+    <form asp-action="Edit" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Category" class="form-label"></label>
+            <input asp-for="Category" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Unit" class="form-label"></label>
+            <input asp-for="Unit" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Price" class="form-label"></label>
+            <input asp-for="Price" type="number" class="form-control" />
+            <span asp-validation-for="Price" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Quantity" class="form-label"></label>
+            <input asp-for="Quantity" type="number" class="form-control" readonly />
+        </div>
+        <div class="mb-3">
+            <label asp-for="MinThreshold" class="form-label"></label>
+            <input asp-for="MinThreshold" type="number" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="ExpiryDate" class="form-label"></label>
+            <input asp-for="ExpiryDate" type="date" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="SupplierId" class="form-label"></label>
+            <select asp-for="SupplierId" class="form-select">
+                <option value="">-- Chọn nhà cung cấp --</option>
+                @if (ViewBag.Suppliers != null)
+                {
+                    foreach (var s in ViewBag.Suppliers)
+                    {
+                        <option value="@s.NhaCungCapID" selected="@(Model.SupplierId == s.NhaCungCapID ? "selected" : null)">@s.TenNhaCungCap</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-success">Cập nhật</button>
+        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
 }

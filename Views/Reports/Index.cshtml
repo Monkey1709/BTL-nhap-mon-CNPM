@@ -1,8 +1,11 @@
-﻿@{
+@using ChazhiduWMS.Models.Entities
+@{
     ViewData["Title"] = "Báo cáo & thống kê";
-    var lowStock = ViewBag.LowStockMaterials as List<Material>;
-    var recentImports = ViewBag.RecentImports as List<ImportOrder>;
-    var recentExports = ViewBag.RecentExports as List<ExportOrder>;
+    var lowStock = ViewBag.LowStockMaterials as List<NguyenLieu>;
+    var recentImports = ViewBag.RecentImports as List<PhieuNhap>;
+    var recentExports = ViewBag.RecentExports as List<PhieuXuat>;
+    var expiringMaterials = ViewBag.ExpiringMaterials as List<NguyenLieu>;
+    var recentLogs = ViewBag.RecentLogs as List<NhatKyTonKho>;
 }
 
 <div class="row g-3 mb-4">
@@ -72,6 +75,34 @@
     </div>
     <div class="col-md-6">
         <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Nguyên liệu sắp hết hạn (7 ngày tới)</h6>
+            @if (expiringMaterials == null || !expiringMaterials.Any())
+            {
+                <p class="text-muted mb-0">Không có nguyên liệu nào sắp hết hạn</p>
+            }
+            else
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Nguyên liệu</th><th>Hạn sử dụng</th><th>Tồn kho</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in expiringMaterials)
+                        {
+                            <tr>
+                                <td>@m.TenNguyenLieu</td>
+                                <td><span class="badge bg-warning text-dark">@m.HanSuDung?.ToString("dd/MM/yyyy")</span></td>
+                                <td>@m.SoLuongTon @m.DonViTinh</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
             <h6 class="mb-3">Phiếu nhập gần đây</h6>
             @if (recentImports == null || !recentImports.Any())
             {
@@ -80,13 +111,76 @@
             else
             {
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Tổng tiền</th></tr></thead>
+                    <thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead>
                     <tbody>
                         @foreach (var o in recentImports)
                         {
                             <tr>
                                 <td>@o.MaPhieu</td>
                                 <td>@o.NgayNhap.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @switch (o.TrangThai)
+                                    {
+                                        case "DaNhapKho":
+                                            <span class="badge bg-success">Đã nhập kho</span>
+                                            break;
+                                        case "ChoXacNhan":
+                                            <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                                            break;
+                                        case "DaXacNhan":
+                                            <span class="badge bg-info">Đã xác nhận</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@o.TrangThai</span>
+                                            break;
+                                    }
+                                </td>
+                                <td>@o.TongTien.ToString("N0") đ</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="bg-white rounded p-3">
+            <h6 class="mb-3">Phiếu xuất gần đây</h6>
+            @if (recentExports == null || !recentExports.Any())
+            {
+                <p class="text-muted mb-0">Chưa có phiếu xuất nào</p>
+            }
+            else
+            {
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Mã phiếu</th><th>Nơi nhận</th><th>Ngày</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in recentExports)
+                        {
+                            <tr>
+                                <td>@o.MaPhieu</td>
+                                <td>@o.NoiNhan</td>
+                                <td>@o.NgayXuat.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @switch (o.TrangThai)
+                                    {
+                                        case "HoanTat":
+                                            <span class="badge bg-success">Hoàn tất</span>
+                                            break;
+                                        case "ChoXacNhan":
+                                            <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                                            break;
+                                        case "DaXacNhan":
+                                            <span class="badge bg-info">Đã xác nhận</span>
+                                            break;
+                                        case "DangGiaoHang":
+                                            <span class="badge bg-primary">Đang giao hàng</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@o.TrangThai</span>
+                                            break;
+                                    }
+                                </td>
                                 <td>@o.TongTien.ToString("N0") đ</td>
                             </tr>
                         }
@@ -97,27 +191,24 @@
     </div>
 </div>
 
-<div class="bg-white rounded p-3">
-    <h6 class="mb-3">Phiếu xuất gần đây</h6>
-    @if (recentExports == null || !recentExports.Any())
-    {
-        <p class="text-muted mb-0">Chưa có phiếu xuất nào</p>
-    }
-    else
-    {
+@if (recentLogs != null && recentLogs.Any())
+{
+    <div class="bg-white rounded p-3">
+        <h6 class="mb-3">Nhật ký tồn kho gần đây</h6>
         <table class="table table-sm mb-0">
-            <thead><tr><th>Mã phiếu</th><th>Mục đích</th><th>Ngày</th><th>Tổng tiền</th></tr></thead>
+            <thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Loại</th><th>Số lượng</th><th>Người thực hiện</th></tr></thead>
             <tbody>
-                @foreach (var o in recentExports)
+                @foreach (var log in recentLogs)
                 {
                     <tr>
-                        <td>@o.MaPhieu</td>
-                        <td>@o.MucDichXuat</td>
-                        <td>@o.NgayXuat.ToString("dd/MM/yyyy")</td>
-                        <td>@o.TongTien.ToString("N0") đ</td>
+                        <td>@log.ThoiDiem.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@log.NguyenLieu?.TenNguyenLieu</td>
+                        <td>@log.LoaiThayDoi</td>
+                        <td>@log.SoLuongThayDoi</td>
+                        <td>@log.NguoiThucHien?.HoTen</td>
                     </tr>
                 }
             </tbody>
         </table>
-    }
-</div>
+    </div>
+}

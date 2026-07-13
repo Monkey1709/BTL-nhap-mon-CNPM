@@ -1,4 +1,6 @@
-﻿@{
+@model ChazhiduWMS.Models.ViewModels.DashboardViewModel
+
+@{
     ViewData["Title"] = "Trang chủ";
 }
 
@@ -7,8 +9,8 @@
         <div class="dashboard-card">
             <div class="dashboard-icon bg-success-subtle text-success"><i class="bi bi-box-seam"></i></div>
             <div>
-                <div class="dashboard-value">128</div>
-                <div class="dashboard-label">Tổng sản phẩm</div>
+                <div class="dashboard-value">@Model.TongNguyenLieu</div>
+                <div class="dashboard-label">Tổng nguyên liệu</div>
             </div>
         </div>
     </div>
@@ -16,7 +18,7 @@
         <div class="dashboard-card">
             <div class="dashboard-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div>
             <div>
-                <div class="dashboard-value">5</div>
+                <div class="dashboard-value">@Model.NguyenLieuSapHet</div>
                 <div class="dashboard-label">Sắp hết hàng</div>
             </div>
         </div>
@@ -25,7 +27,7 @@
         <div class="dashboard-card">
             <div class="dashboard-icon bg-primary-subtle text-primary"><i class="bi bi-box-arrow-in-down"></i></div>
             <div>
-                <div class="dashboard-value">12</div>
+                <div class="dashboard-value">@Model.TongPhieuNhap</div>
                 <div class="dashboard-label">Đơn nhập chờ xử lý</div>
             </div>
         </div>
@@ -34,7 +36,7 @@
         <div class="dashboard-card">
             <div class="dashboard-icon bg-danger-subtle text-danger"><i class="bi bi-box-arrow-up"></i></div>
             <div>
-                <div class="dashboard-value">7</div>
+                <div class="dashboard-value">@Model.TongPhieuXuat</div>
                 <div class="dashboard-label">Đơn xuất chờ xử lý</div>
             </div>
         </div>
@@ -43,25 +45,60 @@
 
 <div class="row g-3">
     <div class="col-md-6">
-        <div class="bg-white rounded p-3">
+        <div class="bg-white rounded p-3 h-100">
             <h6 class="mb-3">Hoạt động gần đây</h6>
             <ul class="list-unstyled mb-0">
-                <li class="py-2 border-bottom">📥 Nhập kho: Hoa cúc khô — 50 gói</li>
-                <li class="py-2 border-bottom">📤 Xuất kho: Trà ô long — 10 hộp</li>
-                <li class="py-2">⚠️ Túi lọc trà sắp hết hàng</li>
+                @if (!Model.PhieuNhapGanDay.Any() && !Model.PhieuXuatGanDay.Any())
+                {
+                    <li class="py-2 text-muted">Không có hoạt động nào gần đây.</li>
+                }
+                
+                @foreach (var pn in Model.PhieuNhapGanDay.Take(3))
+                {
+                    <li class="py-2 border-bottom">
+                        📥 Nhập kho: <a asp-controller="ImportOrders" asp-action="Details" asp-route-id="@pn.PhieuNhapID">@pn.MaPhieu</a> 
+                        - <span class="text-muted">@pn.NhaCungCap?.TenNhaCungCap</span> 
+                        <span class="badge @(pn.TrangThai == "ChoXacNhan" ? "bg-warning text-dark" : "bg-success") float-end">@pn.TrangThai</span>
+                    </li>
+                }
+
+                @foreach (var px in Model.PhieuXuatGanDay.Take(3))
+                {
+                    <li class="py-2 border-bottom">
+                        📤 Xuất kho: <a asp-controller="ExportOrders" asp-action="Details" asp-route-id="@px.PhieuXuatID">@px.MaPhieu</a> 
+                        - <span class="text-muted">@px.NoiNhan</span>
+                        <span class="badge @(px.TrangThai == "ChoXacNhan" ? "bg-warning text-dark" : "bg-success") float-end">@px.TrangThai</span>
+                    </li>
+                }
             </ul>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="bg-white rounded p-3">
+        <div class="bg-white rounded p-3 h-100">
             <h6 class="mb-3">Cảnh báo tồn kho</h6>
             <ul class="list-unstyled mb-0">
-                <li class="py-2 border-bottom d-flex justify-content-between">
-                    <span>Trà ô long</span> <span class="badge bg-warning text-dark">8 hộp</span>
-                </li>
-                <li class="py-2 d-flex justify-content-between">
-                    <span>Túi lọc trà</span> <span class="badge bg-danger">Hết hàng</span>
-                </li>
+                @if (!Model.DanhSachSapHet.Any())
+                {
+                    <li class="py-2 text-success"><i class="bi bi-check-circle me-2"></i>Không có nguyên liệu nào sắp hết hàng.</li>
+                }
+
+                @foreach (var nl in Model.DanhSachSapHet)
+                {
+                    <li class="py-2 @(nl != Model.DanhSachSapHet.Last() ? "border-bottom" : "") d-flex justify-content-between align-items-center">
+                        <span>
+                            <a asp-controller="Ingredients" asp-action="Edit" asp-route-id="@nl.NguyenLieuID" class="text-decoration-none">@nl.TenNguyenLieu</a>
+                            <small class="text-muted ms-1">(@nl.MaNguyenLieu)</small>
+                        </span> 
+                        @if (nl.SoLuongTon <= 0)
+                        {
+                            <span class="badge bg-danger">Hết hàng</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">@nl.SoLuongTon @nl.DonViTinh (Ngưỡng: @nl.NguongToiThieu)</span>
+                        }
+                    </li>
+                }
             </ul>
         </div>
     </div>

@@ -1,29 +1,60 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using ChazhiduWMS.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using ChazhiduWMS.Data;
+using ChazhiduWMS.Models;
+using ChazhiduWMS.Models.Entities;
+using System.Security.Claims;
 
 namespace ChazhiduWMS.Controllers
 {
+    [Authorize]
     public class ImportOrdersController : Controller
     {
-        public IActionResult Index(string search)
+        private readonly AppDbContext _db;
+
+        public ImportOrdersController(AppDbContext db)
         {
-            var data = FakeDataStore.ImportOrders.AsEnumerable();
+            _db = db;
+        }
+
+        public async Task<IActionResult> Index(string search)
+        {
+            var query = _db.PhieuNhaps
+                .Include(x => x.NhaCungCap)
+                .Include(x => x.NguoiTao)
+                .AsQueryable();
 
             if (!string.IsNullOrEmpty(search))
             {
-                data = data.Where(x =>
-                    x.MaPhieu.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                    (x.TenNhaCungCap != null && x.TenNhaCungCap.Contains(search, StringComparison.OrdinalIgnoreCase)));
+                query = query.Where(x =>
+                    x.MaPhieu.Contains(search) ||
+                    (x.NhaCungCap != null && x.NhaCungCap.TenNhaCungCap.Contains(search)));
             }
 
-            return View(data.OrderByDescending(x => x.NgayNhap).ToList());
+            var entities = await query.OrderByDescending(x => x.NgayNhap).ToListAsync();
+
+            var importOrders = entities.Select(e => new ImportOrder
+            {
+                Id = e.PhieuNhapID,
+                MaPhieu = e.MaPhieu,
+                NhaCungCapID = e.NhaCungCapID,
+                TenNhaCungCap = e.NhaCungCap?.TenNhaCungCap,
+                NgayNhap = e.NgayNhap,
+                TongTien = e.TongTien,
+                TrangThai = e.TrangThai,
+                GhiChu = e.GhiChu,
+                NguoiTao = e.NguoiTao?.HoTen,
+                NgayXacNhan = e.NgayXacNhan
+            }).ToList();
+
+            return View(importOrders);
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            LoadDropdowns();
+            await LoadDropdowns();
 
             var model = new ImportOrder();
             model.Details.Add(new ImportOrderDetail());
@@ -31,7 +62,7 @@ namespace ChazhiduWMS.Controllers
         }
 
         [HttpPost]
-        public IActionResult Create(ImportOrder model)
+        public async Task<IActionResult> Create(ImportOrder model)
         {
             // Loại bỏ các dòng chi tiết trống (chưa chọn nguyên liệu hoặc số lượng = 0)
             model.Details = model.Details?
@@ -52,89 +83,163 @@ namespace ChazhiduWMS.Controllers
 
             if (!ModelState.IsValid)
             {
-                LoadDropdowns();
+                await LoadDropdowns();
                 if (model.Details.Count == 0) model.Details.Add(new ImportOrderDetail());
                 return View(model);
             }
 
-            // Gắn tên nguyên liệu / đơn vị tính cho từng dòng chi tiết
+            // Lấy user hiện tại
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+
+            // Tạo mã phiếu tự động
+            var lastPhieu = await _db.PhieuNhaps
+                .OrderByDescending(x => x.PhieuNhapID)
+                .Select(x => x.MaPhieu)
+                .FirstOrDefaultAsync();
+
+            int nextNum = 1;
+            if (!string.IsNullOrEmpty(lastPhieu) && lastPhieu.StartsWith("PN"))
+            {
+                int.TryParse(lastPhieu[2..], out nextNum);
+                nextNum++;
+            }
+
+            var phieuNhap = new PhieuNhap
+            {
+                MaPhieu = $"PN{nextNum:D4}",
+                NhaCungCapID = model.NhaCungCapID,
+                NguoiTaoID = userId,
+                TrangThai = "ChoXacNhan",
+                GhiChu = model.GhiChu,
+                TongTien = model.Details.Sum(d => d.SoLuong * d.DonGiaNhap)
+            };
+
             foreach (var d in model.Details)
             {
-                var mat = FakeDataStore.Materials.FirstOrDefault(m => m.Id == d.NguyenLieuID);
-                if (mat != null)
+                phieuNhap.ChiTietPhieuNhaps.Add(new ChiTietPhieuNhap
                 {
-                    d.TenNguyenLieu = mat.TenNguyenLieu;
-                    d.DonViTinh = mat.DonViTinh;
-                }
+                    NguyenLieuID = d.NguyenLieuID,
+                    SoLuong = d.SoLuong,
+                    DonGiaNhap = d.DonGiaNhap
+                });
             }
 
-            var supplier = FakeDataStore.Suppliers.FirstOrDefault(s => s.Id == model.NhaCungCapID);
+            _db.PhieuNhaps.Add(phieuNhap);
+            await _db.SaveChangesAsync();
 
-            model.Id = FakeDataStore.GetNextImportOrderId();
-            model.MaPhieu = $"PN{DateTime.Now:yyyyMMdd}{model.Id:D3}";
-            model.TenNhaCungCap = supplier?.TenNhaCungCap;
-            model.NgayNhap = DateTime.Now;
-            model.TrangThai = "ChoXacNhan";
-            model.TongTien = model.Details.Sum(d => d.ThanhTien);
-            model.NguoiTao = User?.Identity?.Name ?? "admin";
-
-            FakeDataStore.ImportOrders.Add(model);
-
-            TempData["Success"] = $"Đã tạo phiếu nhập {model.MaPhieu} thành công";
+            TempData["Success"] = $"Đã tạo phiếu nhập {phieuNhap.MaPhieu} thành công";
             return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
-            var item = FakeDataStore.ImportOrders.FirstOrDefault(x => x.Id == id);
-            if (item == null) return NotFound();
-            return View(item);
-        }
+            var entity = await _db.PhieuNhaps
+                .Include(x => x.NhaCungCap)
+                .Include(x => x.NguoiTao)
+                .Include(x => x.ChiTietPhieuNhaps)
+                    .ThenInclude(ct => ct.NguyenLieu)
+                .FirstOrDefaultAsync(x => x.PhieuNhapID == id);
 
-        [HttpPost]
-        public IActionResult XacNhan(int id)
-        {
-            var item = FakeDataStore.ImportOrders.FirstOrDefault(x => x.Id == id);
-            if (item != null && item.TrangThai == "ChoXacNhan")
-            {
-                item.TrangThai = "DaXacNhan";
-                item.NgayXacNhan = DateTime.Now;
-            }
-            return RedirectToAction(nameof(Index));
-        }
+            if (entity == null) return NotFound();
 
-        [HttpPost]
-        public IActionResult NhapKho(int id)
-        {
-            var item = FakeDataStore.ImportOrders.FirstOrDefault(x => x.Id == id);
-            if (item != null && item.TrangThai == "DaXacNhan")
+            var model = new ImportOrder
             {
-                // Cộng số lượng nhập vào tồn kho của từng nguyên liệu
-                foreach (var d in item.Details)
+                Id = entity.PhieuNhapID,
+                MaPhieu = entity.MaPhieu,
+                NhaCungCapID = entity.NhaCungCapID,
+                TenNhaCungCap = entity.NhaCungCap?.TenNhaCungCap,
+                NgayNhap = entity.NgayNhap,
+                TongTien = entity.TongTien,
+                TrangThai = entity.TrangThai,
+                GhiChu = entity.GhiChu,
+                NguoiTao = entity.NguoiTao?.HoTen,
+                NgayXacNhan = entity.NgayXacNhan,
+                Details = entity.ChiTietPhieuNhaps.Select(ct => new ImportOrderDetail
                 {
-                    var mat = FakeDataStore.Materials.FirstOrDefault(m => m.Id == d.NguyenLieuID);
-                    if (mat != null) mat.SoLuongTon += d.SoLuong;
-                }
-                item.TrangThai = "DaNhapKho";
+                    NguyenLieuID = ct.NguyenLieuID,
+                    TenNguyenLieu = ct.NguyenLieu?.TenNguyenLieu,
+                    DonViTinh = ct.NguyenLieu?.DonViTinh,
+                    SoLuong = ct.SoLuong,
+                    DonGiaNhap = ct.DonGiaNhap
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin,QuanLyKho")]
+        public async Task<IActionResult> XacNhan(int id)
+        {
+            var entity = await _db.PhieuNhaps.FindAsync(id);
+            if (entity != null && entity.TrangThai == "ChoXacNhan")
+            {
+                entity.TrangThai = "DaXacNhan";
+                entity.NgayXacNhan = DateTime.Now;
+                await _db.SaveChangesAsync();
             }
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
-        public IActionResult Huy(int id)
+        [Authorize(Roles = "Admin,QuanLyKho")]
+        public async Task<IActionResult> NhapKho(int id)
         {
-            var item = FakeDataStore.ImportOrders.FirstOrDefault(x => x.Id == id);
-            if (item != null && item.TrangThai != "DaNhapKho")
+            // Gọi stored procedure sp_XacNhanPhieuNhap
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+
+            try
             {
-                item.TrangThai = "DaHuy";
+                await _db.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_XacNhanPhieuNhap @PhieuNhapID = {id}, @NguoiDungID = {userId}");
+                TempData["Success"] = "Xác nhận nhập kho thành công";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Huy(int id)
+        {
+            var entity = await _db.PhieuNhaps.FindAsync(id);
+            if (entity != null && entity.TrangThai != "DaNhapKho")
+            {
+                entity.TrangThai = "DaHuy";
+                await _db.SaveChangesAsync();
             }
             return RedirectToAction(nameof(Index));
         }
 
-        private void LoadDropdowns()
+        private async Task LoadDropdowns()
         {
-            ViewBag.Suppliers = FakeDataStore.Suppliers.Where(s => s.TrangThai == "HoatDong").ToList();
-            ViewBag.Materials = FakeDataStore.Materials.ToList();
+            ViewBag.Suppliers = await _db.NhaCungCaps
+                .Where(s => s.TrangThai == "HoatDong")
+                .OrderBy(s => s.TenNhaCungCap)
+                .Select(s => new Supplier
+                {
+                    Id = s.NhaCungCapID,
+                    TenNhaCungCap = s.TenNhaCungCap
+                })
+                .ToListAsync();
+
+            ViewBag.Materials = await _db.NguyenLieus
+                .Where(nl => !nl.DaXoa)
+                .OrderBy(nl => nl.TenNguyenLieu)
+                .Select(nl => new Material
+                {
+                    Id = nl.NguyenLieuID,
+                    MaNguyenLieu = nl.MaNguyenLieu,
+                    TenNguyenLieu = nl.TenNguyenLieu,
+                    DonViTinh = nl.DonViTinh,
+                    GiaNhap = nl.GiaNhap,
+                    SoLuongTon = nl.SoLuongTon,
+                    NguongToiThieu = nl.NguongToiThieu
+                })
+                .ToListAsync();
         }
     }
 }

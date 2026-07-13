@@ -1,75 +1,127 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using ChazhiduWMS.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using ChazhiduWMS.Data;
+using ChazhiduWMS.Models;
+using ChazhiduWMS.Models.Entities;
 
 namespace ChazhiduWMS.Controllers
 {
+    [Authorize]
     public class SuppliersController : Controller
     {
-        private static List<Supplier> _fakeData => FakeDataStore.Suppliers;
+        private readonly AppDbContext _db;
 
-        public IActionResult Index(string search)
+        public SuppliersController(AppDbContext db)
         {
-            var data = _fakeData.AsEnumerable();
+            _db = db;
+        }
+
+        public async Task<IActionResult> Index(string search)
+        {
+            var query = _db.NhaCungCaps.AsQueryable();
 
             if (!string.IsNullOrEmpty(search))
             {
-                data = data.Where(x =>
-                    x.TenNhaCungCap.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                    (x.NguoiLienHe != null && x.NguoiLienHe.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
-                    (x.SoDienThoai != null && x.SoDienThoai.Contains(search, StringComparison.OrdinalIgnoreCase)));
+                query = query.Where(x =>
+                    x.TenNhaCungCap.Contains(search) ||
+                    (x.NguoiLienHe != null && x.NguoiLienHe.Contains(search)) ||
+                    (x.SoDienThoai != null && x.SoDienThoai.Contains(search)));
             }
 
-            return View(data.OrderByDescending(x => x.NgayTao).ToList());
+            var entities = await query.OrderByDescending(x => x.NgayTao).ToListAsync();
+
+            // Map entity sang ViewModel Supplier
+            var suppliers = entities.Select(e => new Supplier
+            {
+                Id = e.NhaCungCapID,
+                TenNhaCungCap = e.TenNhaCungCap,
+                NguoiLienHe = e.NguoiLienHe,
+                SoDienThoai = e.SoDienThoai,
+                Email = e.Email,
+                DiaChi = e.DiaChi,
+                TrangThai = e.TrangThai,
+                NgayTao = e.NgayTao
+            }).ToList();
+
+            return View(suppliers);
         }
 
         [HttpGet]
         public IActionResult Create() => View(new Supplier());
 
         [HttpPost]
-        public IActionResult Create(Supplier model)
+        public async Task<IActionResult> Create(Supplier model)
         {
             if (!ModelState.IsValid) return View(model);
 
-            model.Id = _fakeData.Any() ? _fakeData.Max(x => x.Id) + 1 : 1;
-            model.NgayTao = DateTime.Now;
-            _fakeData.Add(model);
+            var entity = new NhaCungCapEntity
+            {
+                TenNhaCungCap = model.TenNhaCungCap,
+                NguoiLienHe = model.NguoiLienHe,
+                SoDienThoai = model.SoDienThoai,
+                Email = model.Email,
+                DiaChi = model.DiaChi,
+                TrangThai = model.TrangThai
+            };
+
+            _db.NhaCungCaps.Add(entity);
+            await _db.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var item = _fakeData.FirstOrDefault(x => x.Id == id);
-            if (item == null) return NotFound();
-            return View(item);
+            var entity = await _db.NhaCungCaps.FindAsync(id);
+            if (entity == null) return NotFound();
+
+            var model = new Supplier
+            {
+                Id = entity.NhaCungCapID,
+                TenNhaCungCap = entity.TenNhaCungCap,
+                NguoiLienHe = entity.NguoiLienHe,
+                SoDienThoai = entity.SoDienThoai,
+                Email = entity.Email,
+                DiaChi = entity.DiaChi,
+                TrangThai = entity.TrangThai,
+                NgayTao = entity.NgayTao
+            };
+
+            return View(model);
         }
 
         [HttpPost]
-        public IActionResult Edit(Supplier model)
+        public async Task<IActionResult> Edit(Supplier model)
         {
             if (!ModelState.IsValid) return View(model);
 
-            var item = _fakeData.FirstOrDefault(x => x.Id == model.Id);
-            if (item != null)
-            {
-                item.TenNhaCungCap = model.TenNhaCungCap;
-                item.NguoiLienHe = model.NguoiLienHe;
-                item.SoDienThoai = model.SoDienThoai;
-                item.Email = model.Email;
-                item.DiaChi = model.DiaChi;
-                item.TrangThai = model.TrangThai;
-            }
+            var entity = await _db.NhaCungCaps.FindAsync(model.Id);
+            if (entity == null) return NotFound();
+
+            entity.TenNhaCungCap = model.TenNhaCungCap;
+            entity.NguoiLienHe = model.NguoiLienHe;
+            entity.SoDienThoai = model.SoDienThoai;
+            entity.Email = model.Email;
+            entity.DiaChi = model.DiaChi;
+            entity.TrangThai = model.TrangThai;
+
+            await _db.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var item = _fakeData.FirstOrDefault(x => x.Id == id);
-            if (item != null) _fakeData.Remove(item);
+            var entity = await _db.NhaCungCaps.FindAsync(id);
+            if (entity != null)
+            {
+                // Soft delete — đổi trạng thái thay vì xóa
+                entity.TrangThai = "NgungHopTac";
+                await _db.SaveChangesAsync();
+            }
 
             return RedirectToAction(nameof(Index));
         }
