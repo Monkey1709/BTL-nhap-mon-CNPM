@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using ChazhiduWMS.Data;
 using ChazhiduWMS.Models;
@@ -10,6 +11,7 @@ using System.Text;
 
 namespace ChazhiduWMS.Controllers
 {
+    [Authorize]
     public class AccountController : Controller
     {
         private readonly AppDbContext _db;
@@ -20,6 +22,7 @@ namespace ChazhiduWMS.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult Login()
         {
             if (User.Identity?.IsAuthenticated == true)
@@ -29,6 +32,7 @@ namespace ChazhiduWMS.Controllers
         }
 
         [HttpPost]
+        [AllowAnonymous]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid)
@@ -36,11 +40,11 @@ namespace ChazhiduWMS.Controllers
                 return View(model);
             }
 
-            // Hash mật khẩu bằng SHA2_256 giống SQL: HASHBYTES('SHA2_256', N'...')
             var passwordHash = HashPasswordSha256(model.Password);
+            var username = model.Username.Trim();
 
-            var user = await _db.NguoiDungs.FirstOrDefaultAsync(u =>
-                u.TenDangNhap == model.Username &&
+            var user = await _db.NguoiDungs.AsNoTracking().SingleOrDefaultAsync(u =>
+                u.TenDangNhap == username &&
                 u.MatKhauMaHoa == passwordHash &&
                 u.DangHoatDong);
 
@@ -50,7 +54,6 @@ namespace ChazhiduWMS.Controllers
                 return View(model);
             }
 
-            // Tạo claims
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.NguoiDungID.ToString()),
@@ -71,7 +74,6 @@ namespace ChazhiduWMS.Controllers
                     ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
                 });
 
-            // Lưu session
             HttpContext.Session.SetInt32("NguoiDungID", user.NguoiDungID);
             HttpContext.Session.SetString("HoTen", user.HoTen);
             HttpContext.Session.SetString("VaiTro", user.VaiTro);
@@ -91,24 +93,67 @@ namespace ChazhiduWMS.Controllers
         public async Task<IActionResult> Profile()
         {
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userIdStr)) return RedirectToAction(nameof(Login));
+            if (!int.TryParse(userIdStr, out var userId))
+            {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return RedirectToAction(nameof(Login));
+            }
 
-            var userId = int.Parse(userIdStr);
-            var user = await _db.NguoiDungs.FindAsync(userId);
+            var user = await _db.NguoiDungs.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.NguoiDungID == userId && x.DangHoatDong);
             if (user == null) return RedirectToAction(nameof(Login));
 
             ViewBag.User = user;
             return View();
         }
 
-        /// <summary>
-        /// Hash password bằng SHA2_256 tương thích HASHBYTES('SHA2_256', N'...') của SQL Server.
-        /// SQL Server dùng encoding Unicode (UTF-16 LE) cho NVARCHAR.
-        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> Profile(string? matKhauCu, string? matKhauMoi, string? xacNhanMatKhau)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            {
+                return Challenge();
+            }
+
+            if (string.IsNullOrWhiteSpace(matKhauCu) || string.IsNullOrWhiteSpace(matKhauMoi))
+            {
+                TempData["Error"] = "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            if (matKhauMoi.Length < 8)
+            {
+                TempData["Error"] = "Mật khẩu mới phải có ít nhất 8 ký tự";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            if (!string.Equals(matKhauMoi, xacNhanMatKhau, StringComparison.Ordinal))
+            {
+                TempData["Error"] = "Xác nhận mật khẩu mới không khớp";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            var user = await _db.NguoiDungs.SingleOrDefaultAsync(x =>
+                x.NguoiDungID == userId && x.DangHoatDong);
+
+            if (user == null || !CryptographicOperations.FixedTimeEquals(
+                    user.MatKhauMaHoa, HashPasswordSha256(matKhauCu)))
+            {
+                TempData["Error"] = "Mật khẩu hiện tại không đúng";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            user.MatKhauMaHoa = HashPasswordSha256(matKhauMoi);
+            user.NgayCapNhat = DateTime.Now;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = "Đổi mật khẩu thành công";
+            return RedirectToAction(nameof(Profile));
+        }
+
         private static byte[] HashPasswordSha256(string password)
         {
-            // SQL Server HASHBYTES('SHA2_256', N'...') dùng UTF-16 LE encoding
-            byte[] passwordBytes = Encoding.Unicode.GetBytes(password);
+            var passwordBytes = Encoding.Unicode.GetBytes(password);
             return SHA256.HashData(passwordBytes);
         }
     }

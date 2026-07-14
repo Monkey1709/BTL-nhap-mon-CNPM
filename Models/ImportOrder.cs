@@ -22,7 +22,7 @@ namespace ChazhiduWMS.Models
         public decimal TongTien { get; set; }
 
         [Display(Name = "Trạng thái")]
-        public string TrangThai { get; set; } = "ChoXacNhan"; // ChoXacNhan | DaXacNhan | DaNhapKho | DaHuy
+        public string TrangThai { get; set; } = "ChoXacNhan";
 
         [Display(Name = "Ghi chú")]
         public string? GhiChu { get; set; }

@@ -1,5 +1,5 @@
 -- Huy phieu xuat: neu phieu da tru ton kho (HoanTat) thi hoan tra lai so luong, ghi log dieu chinh.
-CREATE PROCEDURE dbo.sp_HuyPhieuXuat
+CREATE OR ALTER PROCEDURE dbo.sp_HuyPhieuXuat
     @PhieuXuatID  INT,
     @NguoiDungID  INT
 AS
@@ -22,7 +22,7 @@ BEGIN
         IF @TrangThaiHienTai = N'DaHuy'
             THROW 53001, N'Phieu xuat da duoc huy truoc do.', 1;
 
-        IF @TrangThaiHienTai = N'HoanTat'
+        IF @TrangThaiHienTai IN (N'DaXacNhan', N'DangGiaoHang', N'HoanTat')
         BEGIN
             UPDATE nl
                 SET nl.SoLuongTon = nl.SoLuongTon + ct.SoLuong

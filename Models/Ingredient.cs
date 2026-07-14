@@ -8,13 +8,17 @@ namespace ChazhiduWMS.Models
 
         [Required(ErrorMessage = "Tên nguyên liệu không được để trống")]
         [Display(Name = "Tên nguyên liệu")]
-        public string Name { get; set; }
+        [MaxLength(150, ErrorMessage = "Tên nguyên liệu không được vượt quá 150 ký tự")]
+        public string Name { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Danh mục không được để trống")]
         [Display(Name = "Danh mục")]
-        public string Category { get; set; }
+        public string Category { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Đơn vị tính không được để trống")]
+        [MaxLength(20, ErrorMessage = "Đơn vị tính không được vượt quá 20 ký tự")]
         [Display(Name = "Đơn vị tính")]
-        public string Unit { get; set; }
+        public string Unit { get; set; } = string.Empty;
 
         [Required]
         [Range(0, double.MaxValue, ErrorMessage = "Giá phải lớn hơn hoặc bằng 0")]
@@ -22,10 +26,12 @@ namespace ChazhiduWMS.Models
         public decimal Price { get; set; }
 
         [Display(Name = "Số lượng tồn")]
-        public int Quantity { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Số lượng tồn phải lớn hơn hoặc bằng 0")]
+        public decimal Quantity { get; set; }
 
         [Display(Name = "Ngưỡng cảnh báo tối thiểu")]
-        public int MinThreshold { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Ngưỡng tối thiểu phải lớn hơn hoặc bằng 0")]
+        public decimal MinThreshold { get; set; }
 
         [DataType(DataType.Date)]
         [Display(Name = "Hạn sử dụng")]

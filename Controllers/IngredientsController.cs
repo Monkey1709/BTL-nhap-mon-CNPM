@@ -16,35 +16,35 @@ namespace ChazhiduWMS.Controllers
             _db = db;
         }
 
-        public async Task<IActionResult> Index(string search)
+        public async Task<IActionResult> Index(string? search)
         {
             var query = _db.NguyenLieus
-                .Include(x => x.DanhMuc)
-                .Include(x => x.NhaCungCap)
+                .AsNoTracking()
                 .Where(x => !x.DaXoa);
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
+                search = search.Trim();
                 query = query.Where(x =>
                     x.TenNguyenLieu.Contains(search) ||
                     x.MaNguyenLieu.Contains(search));
             }
 
-            var entities = await query.OrderByDescending(x => x.NgayTao).ToListAsync();
-
-            // Map entity sang ViewModel Ingredient
-            var ingredients = entities.Select(e => new Ingredient
-            {
-                Id = e.NguyenLieuID,
-                Name = e.TenNguyenLieu,
-                Category = e.DanhMuc?.TenDanhMuc ?? "",
-                Unit = e.DonViTinh,
-                Price = e.GiaNhap,
-                Quantity = (int)e.SoLuongTon,
-                MinThreshold = (int)e.NguongToiThieu,
-                ExpiryDate = e.HanSuDung,
-                SupplierId = e.NhaCungCapID
-            }).ToList();
+            var ingredients = await query
+                .OrderByDescending(x => x.NgayTao)
+                .Select(e => new Ingredient
+                {
+                    Id = e.NguyenLieuID,
+                    Name = e.TenNguyenLieu,
+                    Category = e.DanhMuc != null ? e.DanhMuc.TenDanhMuc : string.Empty,
+                    Unit = e.DonViTinh,
+                    Price = e.GiaNhap,
+                    Quantity = e.SoLuongTon,
+                    MinThreshold = e.NguongToiThieu,
+                    ExpiryDate = e.HanSuDung,
+                    SupplierId = e.NhaCungCapID
+                })
+                .ToListAsync();
 
             return View(ingredients);
         }
@@ -59,14 +59,17 @@ namespace ChazhiduWMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Ingredient model)
         {
+            Normalize(model);
+            var danhMuc = await ValidateReferences(model);
+
             if (!ModelState.IsValid)
             {
                 await LoadDropdowns();
                 return View(model);
             }
 
-            // Tạo mã nguyên liệu tự động
             var lastCode = await _db.NguyenLieus
+                .AsNoTracking()
                 .OrderByDescending(x => x.NguyenLieuID)
                 .Select(x => x.MaNguyenLieu)
                 .FirstOrDefaultAsync();
@@ -78,15 +81,11 @@ namespace ChazhiduWMS.Controllers
                 nextNum++;
             }
 
-            // Lấy DanhMucID từ tên danh mục
-            var danhMuc = await _db.DanhMucs.FirstOrDefaultAsync(d => d.TenDanhMuc == model.Category);
-            int danhMucId = danhMuc?.DanhMucID ?? 1;
-
             var entity = new Models.Entities.NguyenLieu
             {
                 MaNguyenLieu = $"NL{nextNum:D4}",
                 TenNguyenLieu = model.Name,
-                DanhMucID = danhMucId,
+                DanhMucID = danhMuc!.DanhMucID,
                 NhaCungCapID = model.SupplierId,
                 DonViTinh = model.Unit,
                 GiaNhap = model.Price,
@@ -105,6 +104,7 @@ namespace ChazhiduWMS.Controllers
         public async Task<IActionResult> Edit(int id)
         {
             var entity = await _db.NguyenLieus
+                .AsNoTracking()
                 .Include(x => x.DanhMuc)
                 .FirstOrDefaultAsync(x => x.NguyenLieuID == id);
 
@@ -117,8 +117,8 @@ namespace ChazhiduWMS.Controllers
                 Category = entity.DanhMuc?.TenDanhMuc ?? "",
                 Unit = entity.DonViTinh,
                 Price = entity.GiaNhap,
-                Quantity = (int)entity.SoLuongTon,
-                MinThreshold = (int)entity.NguongToiThieu,
+                Quantity = entity.SoLuongTon,
+                MinThreshold = entity.NguongToiThieu,
                 ExpiryDate = entity.HanSuDung,
                 SupplierId = entity.NhaCungCapID
             };
@@ -130,6 +130,9 @@ namespace ChazhiduWMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit(Ingredient model)
         {
+            Normalize(model);
+            var danhMuc = await ValidateReferences(model);
+
             if (!ModelState.IsValid)
             {
                 await LoadDropdowns();
@@ -139,15 +142,14 @@ namespace ChazhiduWMS.Controllers
             var entity = await _db.NguyenLieus.FindAsync(model.Id);
             if (entity == null) return NotFound();
 
-            var danhMuc = await _db.DanhMucs.FirstOrDefaultAsync(d => d.TenDanhMuc == model.Category);
-
             entity.TenNguyenLieu = model.Name;
-            entity.DanhMucID = danhMuc?.DanhMucID ?? entity.DanhMucID;
+            entity.DanhMucID = danhMuc!.DanhMucID;
             entity.NhaCungCapID = model.SupplierId;
             entity.DonViTinh = model.Unit;
             entity.GiaNhap = model.Price;
             entity.NguongToiThieu = model.MinThreshold;
             entity.HanSuDung = model.ExpiryDate;
+            entity.NgayCapNhat = DateTime.Now;
 
             await _db.SaveChangesAsync();
 
@@ -160,8 +162,9 @@ namespace ChazhiduWMS.Controllers
             var entity = await _db.NguyenLieus.FindAsync(id);
             if (entity != null)
             {
-                // Soft delete — đánh dấu DaXoa = true
                 entity.DaXoa = true;
+                entity.DangSuDung = false;
+                entity.NgayCapNhat = DateTime.Now;
                 await _db.SaveChangesAsync();
             }
 
@@ -171,14 +174,42 @@ namespace ChazhiduWMS.Controllers
         private async Task LoadDropdowns()
         {
             ViewBag.Categories = await _db.DanhMucs
+                .AsNoTracking()
                 .Where(d => d.DangSuDung)
                 .OrderBy(d => d.TenDanhMuc)
                 .ToListAsync();
 
             ViewBag.Suppliers = await _db.NhaCungCaps
+                .AsNoTracking()
                 .Where(s => s.TrangThai == "HoatDong")
                 .OrderBy(s => s.TenNhaCungCap)
                 .ToListAsync();
+        }
+
+        private async Task<Models.Entities.DanhMuc?> ValidateReferences(Ingredient model)
+        {
+            var category = await _db.DanhMucs.AsNoTracking().SingleOrDefaultAsync(d =>
+                d.TenDanhMuc == model.Category && d.DangSuDung);
+
+            if (category == null)
+            {
+                ModelState.AddModelError(nameof(model.Category), "Danh mục không tồn tại hoặc đã ngừng sử dụng");
+            }
+
+            if (model.SupplierId.HasValue && !await _db.NhaCungCaps.AsNoTracking().AnyAsync(s =>
+                    s.NhaCungCapID == model.SupplierId.Value && s.TrangThai == "HoatDong"))
+            {
+                ModelState.AddModelError(nameof(model.SupplierId), "Nhà cung cấp không tồn tại hoặc đã ngừng hợp tác");
+            }
+
+            return category;
+        }
+
+        private static void Normalize(Ingredient model)
+        {
+            model.Name = model.Name?.Trim() ?? string.Empty;
+            model.Category = model.Category?.Trim() ?? string.Empty;
+            model.Unit = model.Unit?.Trim() ?? string.Empty;
         }
     }
 }

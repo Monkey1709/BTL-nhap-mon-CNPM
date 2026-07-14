@@ -12,41 +12,42 @@ namespace ChazhiduWMS.Controllers
     public class ExportOrdersController : Controller
     {
         private readonly AppDbContext _db;
+        private readonly ILogger<ExportOrdersController> _logger;
 
-        public ExportOrdersController(AppDbContext db)
+        public ExportOrdersController(AppDbContext db, ILogger<ExportOrdersController> logger)
         {
             _db = db;
+            _logger = logger;
         }
 
-        public async Task<IActionResult> Index(string search)
+        public async Task<IActionResult> Index(string? search)
         {
-            var query = _db.PhieuXuats
-                .Include(x => x.NguoiTao)
-                .Include(x => x.NguoiDuyet)
-                .AsQueryable();
+            var query = _db.PhieuXuats.AsNoTracking();
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
+                search = search.Trim();
                 query = query.Where(x =>
                     x.MaPhieu.Contains(search) ||
                     (x.NoiNhan != null && x.NoiNhan.Contains(search)));
             }
 
-            var entities = await query.OrderByDescending(x => x.NgayXuat).ToListAsync();
-
-            var exportOrders = entities.Select(e => new ExportOrder
-            {
-                Id = e.PhieuXuatID,
-                MaPhieu = e.MaPhieu,
-                MucDichXuat = e.NoiNhan ?? "",
-                NguoiNhan = e.NoiNhan,
-                NgayXuat = e.NgayXuat,
-                TongTien = e.TongTien,
-                TrangThai = e.TrangThai,
-                GhiChu = e.GhiChu,
-                NguoiTao = e.NguoiTao?.HoTen,
-                NgayXacNhan = e.NgayXacNhan
-            }).ToList();
+            var exportOrders = await query
+                .OrderByDescending(x => x.NgayXuat)
+                .Select(e => new ExportOrder
+                {
+                    Id = e.PhieuXuatID,
+                    MaPhieu = e.MaPhieu,
+                    MucDichXuat = e.NoiNhan ?? string.Empty,
+                    NguoiNhan = e.NoiNhan,
+                    NgayXuat = e.NgayXuat,
+                    TongTien = e.TongTien,
+                    TrangThai = e.TrangThai,
+                    GhiChu = e.GhiChu,
+                    NguoiTao = e.NguoiTao != null ? e.NguoiTao.HoTen : null,
+                    NgayXacNhan = e.NgayXacNhan
+                })
+                .ToListAsync();
 
             return View(exportOrders);
         }
@@ -66,6 +67,7 @@ namespace ChazhiduWMS.Controllers
             model.Details = model.Details?
                 .Where(d => d.NguyenLieuID > 0 && d.SoLuong > 0)
                 .ToList() ?? new List<ExportOrderDetail>();
+            RevalidateDetails(model);
 
             if (model.Details.Count == 0)
             {
@@ -78,14 +80,30 @@ namespace ChazhiduWMS.Controllers
                 ModelState.AddModelError(string.Empty, "Một nguyên liệu chỉ được xuất hiện một lần trong phiếu xuất");
             }
 
-            // Kiểm tra tồn kho đủ hàng cho từng dòng
-            foreach (var d in model.Details)
+            var materialIds = model.Details.Select(d => d.NguyenLieuID).Distinct().ToList();
+            var materials = await _db.NguyenLieus
+                .AsNoTracking()
+                .Where(nl => materialIds.Contains(nl.NguyenLieuID) && !nl.DaXoa && nl.DangSuDung)
+                .Select(nl => new
+                {
+                    nl.NguyenLieuID,
+                    nl.TenNguyenLieu,
+                    nl.SoLuongTon,
+                    nl.DonViTinh
+                })
+                .ToDictionaryAsync(nl => nl.NguyenLieuID);
+
+            if (materials.Count != materialIds.Count)
             {
-                var nl = await _db.NguyenLieus.FindAsync(d.NguyenLieuID);
-                if (nl != null && d.SoLuong > nl.SoLuongTon)
+                ModelState.AddModelError(string.Empty, "Phiếu xuất chứa nguyên liệu không tồn tại hoặc đã ngừng sử dụng");
+            }
+
+            foreach (var detail in model.Details)
+            {
+                if (materials.TryGetValue(detail.NguyenLieuID, out var material) && detail.SoLuong > material.SoLuongTon)
                 {
                     ModelState.AddModelError(string.Empty,
-                        $"'{nl.TenNguyenLieu}' không đủ tồn kho (còn {nl.SoLuongTon} {nl.DonViTinh}, yêu cầu {d.SoLuong})");
+                        $"'{material.TenNguyenLieu}' không đủ tồn kho (còn {material.SoLuongTon} {material.DonViTinh}, yêu cầu {detail.SoLuong})");
                 }
             }
 
@@ -96,10 +114,10 @@ namespace ChazhiduWMS.Controllers
                 return View(model);
             }
 
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            if (!TryGetCurrentUserId(out var userId)) return Challenge();
 
-            // Tạo mã phiếu tự động
             var lastPhieu = await _db.PhieuXuats
+                .AsNoTracking()
                 .OrderByDescending(x => x.PhieuXuatID)
                 .Select(x => x.MaPhieu)
                 .FirstOrDefaultAsync();
@@ -141,6 +159,7 @@ namespace ChazhiduWMS.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var entity = await _db.PhieuXuats
+                .AsNoTracking()
                 .Include(x => x.NguoiTao)
                 .Include(x => x.NguoiDuyet)
                 .Include(x => x.ChiTietPhieuXuats)
@@ -178,8 +197,7 @@ namespace ChazhiduWMS.Controllers
         [Authorize(Roles = "Admin,QuanLyKho")]
         public async Task<IActionResult> XacNhan(int id)
         {
-            // Gọi stored procedure sp_XacNhanPhieuXuat
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            if (!TryGetCurrentUserId(out var userId)) return Challenge();
 
             try
             {
@@ -189,7 +207,8 @@ namespace ChazhiduWMS.Controllers
             }
             catch (Exception ex)
             {
-                TempData["Error"] = ex.Message;
+                _logger.LogError(ex, "Không thể xác nhận phiếu xuất {PhieuXuatID}", id);
+                TempData["Error"] = "Không thể xác nhận xuất kho. Vui lòng kiểm tra trạng thái phiếu và tồn kho";
             }
 
             return RedirectToAction(nameof(Index));
@@ -222,26 +241,30 @@ namespace ChazhiduWMS.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin,QuanLyKho")]
         public async Task<IActionResult> GiaoThatBai(int id)
         {
-            // Gọi stored procedure sp_HuyPhieuXuat để hoàn lại tồn kho
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "1");
+            if (!TryGetCurrentUserId(out var userId)) return Challenge();
 
             try
             {
+                await using var transaction = await _db.Database.BeginTransactionAsync();
                 await _db.Database.ExecuteSqlInterpolatedAsync(
                     $"EXEC dbo.sp_HuyPhieuXuat @PhieuXuatID = {id}, @NguoiDungID = {userId}");
-                // Đổi trạng thái thành GiaoHangThatBai
                 var entity = await _db.PhieuXuats.FindAsync(id);
-                if (entity != null)
+                if (entity == null || entity.TrangThai != "DaHuy")
                 {
-                    entity.TrangThai = "GiaoHangThatBai";
-                    await _db.SaveChangesAsync();
+                    throw new InvalidOperationException("Trạng thái phiếu xuất không hợp lệ");
                 }
+
+                entity.TrangThai = "GiaoHangThatBai";
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
             catch (Exception ex)
             {
-                TempData["Error"] = ex.Message;
+                _logger.LogError(ex, "Không thể xử lý giao thất bại cho phiếu xuất {PhieuXuatID}", id);
+                TempData["Error"] = "Không thể xử lý giao hàng thất bại. Vui lòng thử lại";
             }
 
             return RedirectToAction(nameof(Index));
@@ -262,7 +285,8 @@ namespace ChazhiduWMS.Controllers
         private async Task LoadDropdowns()
         {
             ViewBag.Materials = await _db.NguyenLieus
-                .Where(nl => !nl.DaXoa)
+                .AsNoTracking()
+                .Where(nl => !nl.DaXoa && nl.DangSuDung)
                 .OrderBy(nl => nl.TenNguyenLieu)
                 .Select(nl => new Material
                 {
@@ -275,6 +299,28 @@ namespace ChazhiduWMS.Controllers
                     NguongToiThieu = nl.NguongToiThieu
                 })
                 .ToListAsync();
+        }
+
+        private bool TryGetCurrentUserId(out int userId)
+        {
+            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
+        }
+
+        private void RevalidateDetails(ExportOrder model)
+        {
+            var keys = ModelState.Keys
+                .Where(key => key.StartsWith($"{nameof(model.Details)}[", StringComparison.Ordinal))
+                .ToList();
+
+            foreach (var key in keys)
+            {
+                ModelState.Remove(key);
+            }
+
+            for (var i = 0; i < model.Details.Count; i++)
+            {
+                TryValidateModel(model.Details[i], $"{nameof(model.Details)}[{i}]");
+            }
         }
     }
 }
