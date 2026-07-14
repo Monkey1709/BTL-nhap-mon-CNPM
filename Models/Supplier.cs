@@ -8,7 +8,8 @@ namespace ChazhiduWMS.Models
 
         [Required(ErrorMessage = "Tên nhà cung cấp không được để trống")]
         [Display(Name = "Tên nhà cung cấp")]
-        public string TenNhaCungCap { get; set; }
+        [MaxLength(150, ErrorMessage = "Tên nhà cung cấp không được vượt quá 150 ký tự")]
+        public string TenNhaCungCap { get; set; } = string.Empty;
 
         [Display(Name = "Người liên hệ")]
         public string? NguoiLienHe { get; set; }
@@ -25,7 +26,7 @@ namespace ChazhiduWMS.Models
 
         [Required(ErrorMessage = "Vui lòng chọn trạng thái")]
         [Display(Name = "Trạng thái")]
-        public string TrangThai { get; set; } = "HoatDong"; // "HoatDong" | "NgungHopTac"
+        public string TrangThai { get; set; } = "HoatDong";
 
         [Display(Name = "Ngày tạo")]
         public DateTime NgayTao { get; set; } = DateTime.Now;

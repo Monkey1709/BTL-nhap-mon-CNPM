@@ -22,31 +22,42 @@ namespace ChazhiduWMS.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var model = new DashboardViewModel();
-            
-            // Tổng số nguyên liệu
-            model.TongNguyenLieu = await _db.NguyenLieus.CountAsync(x => !x.DaXoa);
-            
-            // Nguyên liệu sắp hết (dưới ngưỡng tối thiểu)
+            var materialStats = await _db.NguyenLieus
+                .AsNoTracking()
+                .Where(x => !x.DaXoa)
+                .GroupBy(x => 1)
+                .Select(group => new
+                {
+                    Total = group.Count(),
+                    LowStock = group.Count(x => x.SoLuongTon <= x.NguongToiThieu)
+                })
+                .SingleOrDefaultAsync();
+
+            var model = new DashboardViewModel
+            {
+                TongNguyenLieu = materialStats?.Total ?? 0,
+                NguyenLieuSapHet = materialStats?.LowStock ?? 0
+            };
+
             model.DanhSachSapHet = await _db.NguyenLieus
+                .AsNoTracking()
                 .Where(x => !x.DaXoa && x.SoLuongTon <= x.NguongToiThieu)
                 .OrderBy(x => x.SoLuongTon)
                 .Take(5)
                 .ToListAsync();
-            model.NguyenLieuSapHet = await _db.NguyenLieus.CountAsync(x => !x.DaXoa && x.SoLuongTon <= x.NguongToiThieu);
 
-            // Tình trạng đơn hàng
             model.TongPhieuNhap = await _db.PhieuNhaps.CountAsync(x => x.TrangThai == "ChoXacNhan");
             model.TongPhieuXuat = await _db.PhieuXuats.CountAsync(x => x.TrangThai == "ChoXacNhan");
 
-            // Lịch sử hoạt động gần đây
             model.PhieuNhapGanDay = await _db.PhieuNhaps
+                .AsNoTracking()
                 .Include(x => x.NhaCungCap)
                 .OrderByDescending(x => x.NgayTao)
                 .Take(5)
                 .ToListAsync();
                 
             model.PhieuXuatGanDay = await _db.PhieuXuats
+                .AsNoTracking()
                 .OrderByDescending(x => x.NgayTao)
                 .Take(5)
                 .ToListAsync();

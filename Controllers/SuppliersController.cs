@@ -17,32 +17,33 @@ namespace ChazhiduWMS.Controllers
             _db = db;
         }
 
-        public async Task<IActionResult> Index(string search)
+        public async Task<IActionResult> Index(string? search)
         {
-            var query = _db.NhaCungCaps.AsQueryable();
+            var query = _db.NhaCungCaps.AsNoTracking();
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
+                search = search.Trim();
                 query = query.Where(x =>
                     x.TenNhaCungCap.Contains(search) ||
                     (x.NguoiLienHe != null && x.NguoiLienHe.Contains(search)) ||
                     (x.SoDienThoai != null && x.SoDienThoai.Contains(search)));
             }
 
-            var entities = await query.OrderByDescending(x => x.NgayTao).ToListAsync();
-
-            // Map entity sang ViewModel Supplier
-            var suppliers = entities.Select(e => new Supplier
-            {
-                Id = e.NhaCungCapID,
-                TenNhaCungCap = e.TenNhaCungCap,
-                NguoiLienHe = e.NguoiLienHe,
-                SoDienThoai = e.SoDienThoai,
-                Email = e.Email,
-                DiaChi = e.DiaChi,
-                TrangThai = e.TrangThai,
-                NgayTao = e.NgayTao
-            }).ToList();
+            var suppliers = await query
+                .OrderByDescending(x => x.NgayTao)
+                .Select(e => new Supplier
+                {
+                    Id = e.NhaCungCapID,
+                    TenNhaCungCap = e.TenNhaCungCap,
+                    NguoiLienHe = e.NguoiLienHe,
+                    SoDienThoai = e.SoDienThoai,
+                    Email = e.Email,
+                    DiaChi = e.DiaChi,
+                    TrangThai = e.TrangThai,
+                    NgayTao = e.NgayTao
+                })
+                .ToListAsync();
 
             return View(suppliers);
         }
@@ -53,6 +54,8 @@ namespace ChazhiduWMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Supplier model)
         {
+            Normalize(model);
+            ValidateStatus(model);
             if (!ModelState.IsValid) return View(model);
 
             var entity = new NhaCungCapEntity
@@ -74,7 +77,8 @@ namespace ChazhiduWMS.Controllers
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var entity = await _db.NhaCungCaps.FindAsync(id);
+            var entity = await _db.NhaCungCaps.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.NhaCungCapID == id);
             if (entity == null) return NotFound();
 
             var model = new Supplier
@@ -95,6 +99,8 @@ namespace ChazhiduWMS.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit(Supplier model)
         {
+            Normalize(model);
+            ValidateStatus(model);
             if (!ModelState.IsValid) return View(model);
 
             var entity = await _db.NhaCungCaps.FindAsync(model.Id);
@@ -118,12 +124,28 @@ namespace ChazhiduWMS.Controllers
             var entity = await _db.NhaCungCaps.FindAsync(id);
             if (entity != null)
             {
-                // Soft delete — đổi trạng thái thay vì xóa
                 entity.TrangThai = "NgungHopTac";
                 await _db.SaveChangesAsync();
             }
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private void ValidateStatus(Supplier model)
+        {
+            if (model.TrangThai is not ("HoatDong" or "NgungHopTac"))
+            {
+                ModelState.AddModelError(nameof(model.TrangThai), "Trạng thái không hợp lệ");
+            }
+        }
+
+        private static void Normalize(Supplier model)
+        {
+            model.TenNhaCungCap = model.TenNhaCungCap?.Trim() ?? string.Empty;
+            model.NguoiLienHe = string.IsNullOrWhiteSpace(model.NguoiLienHe) ? null : model.NguoiLienHe.Trim();
+            model.SoDienThoai = string.IsNullOrWhiteSpace(model.SoDienThoai) ? null : model.SoDienThoai.Trim();
+            model.Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
+            model.DiaChi = string.IsNullOrWhiteSpace(model.DiaChi) ? null : model.DiaChi.Trim();
         }
     }
 }
