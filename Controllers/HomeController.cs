@@ -49,13 +49,21 @@ namespace ChazhiduWMS.Controllers
             model.TongPhieuNhap = await _db.PhieuNhaps.CountAsync(x => x.TrangThai == "ChoXacNhan");
             model.TongPhieuXuat = await _db.PhieuXuats.CountAsync(x => x.TrangThai == "ChoXacNhan");
 
+            model.TongGiaTriNhap = await _db.PhieuNhaps
+                .Where(x => x.TrangThai != "DaHuy")
+                .SumAsync(x => (decimal?)x.TongTien) ?? 0m;
+
+            model.TongGiaTriXuat = await _db.PhieuXuats
+                .Where(x => x.TrangThai != "DaHuy" && x.TrangThai != "GiaoHangThatBai")
+                .SumAsync(x => (decimal?)x.TongTien) ?? 0m;
+
             model.PhieuNhapGanDay = await _db.PhieuNhaps
                 .AsNoTracking()
                 .Include(x => x.NhaCungCap)
                 .OrderByDescending(x => x.NgayTao)
                 .Take(5)
                 .ToListAsync();
-                
+
             model.PhieuXuatGanDay = await _db.PhieuXuats
                 .AsNoTracking()
                 .OrderByDescending(x => x.NgayTao)
