@@ -1,11 +1,11 @@
-﻿@model Ingredient
+@model Ingredient
 @{
     ViewData["Title"] = "Thêm nguyên liệu mới";
 }
 
 <div class="bg-white p-4 rounded" style="max-width: 500px;">
     <form asp-action="Create" method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+        <div asp-validation-summary="All" class="text-danger mb-2"></div>
 
         <div class="mb-3">
             <label asp-for="Name" class="form-label"></label>
@@ -14,11 +14,22 @@
         </div>
         <div class="mb-3">
             <label asp-for="Category" class="form-label"></label>
-            <input asp-for="Category" class="form-control" />
+            <select asp-for="Category" class="form-select">
+                <option value="">-- Chọn danh mục --</option>
+                @if (ViewBag.Categories != null)
+                {
+                    foreach (var c in ViewBag.Categories)
+                    {
+                        <option value="@c.TenDanhMuc">@c.TenDanhMuc</option>
+                    }
+                }
+            </select>
+            <span asp-validation-for="Category" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Unit" class="form-label"></label>
             <input asp-for="Unit" class="form-control" />
+            <span asp-validation-for="Unit" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Price" class="form-label"></label>
@@ -28,14 +39,31 @@
         <div class="mb-3">
             <label asp-for="Quantity" class="form-label"></label>
             <input asp-for="Quantity" type="number" class="form-control" />
+            <span asp-validation-for="Quantity" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="MinThreshold" class="form-label"></label>
             <input asp-for="MinThreshold" type="number" class="form-control" />
+            <span asp-validation-for="MinThreshold" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="ExpiryDate" class="form-label"></label>
             <input asp-for="ExpiryDate" type="date" class="form-control" />
+            <span asp-validation-for="ExpiryDate" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="SupplierId" class="form-label"></label>
+            <select asp-for="SupplierId" class="form-select">
+                <option value="">-- Chọn nhà cung cấp --</option>
+                @if (ViewBag.Suppliers != null)
+                {
+                    foreach (var s in ViewBag.Suppliers)
+                    {
+                        <option value="@s.NhaCungCapID">@s.TenNhaCungCap</option>
+                    }
+                }
+            </select>
+            <span asp-validation-for="SupplierId" class="text-danger"></span>
         </div>
 
         <button type="submit" class="btn btn-success">Lưu</button>
